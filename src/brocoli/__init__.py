@@ -1,3 +1,3 @@
-from brocoli.__main__ import main
+from brocoli.main import main
 
 __all__ = ['main']

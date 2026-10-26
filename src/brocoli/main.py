@@ -3,9 +3,7 @@ import tkinter as tk
 
 from brocoli import config, preferences
 from brocoli.treewidget import TreeWidget
-
-# Brocoli version string
-__version__ = '0.7.3'
+from brocoli.version import __version__
 
 
 class ConnectionSwitcher:
@@ -135,7 +133,7 @@ class BrocoliApplication(object):
         if old_catalog is not None:
             old_catalog.close()
 
-        app_name = 'Brocoli-{} - {}'.format(__version__, conn_name)
+        app_name = f'Brocoli-{__version__} - {conn_name}'
         self.root.title(app_name)
 
     def cleanup(self):
