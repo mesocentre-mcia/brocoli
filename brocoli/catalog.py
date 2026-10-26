@@ -1,9 +1,7 @@
 import os
 import shutil
-from datetime import datetime
 from collections import OrderedDict
-
-from six import print_
+from datetime import datetime
 
 
 class Catalog(object):
@@ -11,6 +9,7 @@ class Catalog(object):
     Base class for catalog objects. All methods have to be overridden by
     sub-classes.
     """
+
     def lstat(self, path):
         """
         Returns a dictionary of informations about specified path. Mandatory
@@ -178,8 +177,8 @@ class OperationStatusList(OrderedDict):
         super(OperationStatusList, self).__init__(items)
 
     def finalize(self):
-        for os in self.values():
-            os.interrupt()
+        for status in self.values():
+            status.interrupt()
 
     def __enter__(self):
         return self
@@ -196,10 +195,12 @@ class OperationStatusList(OrderedDict):
                 for k in keys:
                     setattr(self[k], attr, arg)
 
+
 class OSCatalog(Catalog):
     """
     Presents contents from local filesystem. Useful for debugging.
     """
+
     def lstat(self, path):
         stats = os.lstat(path)
 
@@ -220,9 +221,6 @@ class OSCatalog(Catalog):
 
     def listdir(self, path):
         entries = os.listdir(path)
-
-        directories = []
-        files = []
 
         ret = {}
         for e in entries:
@@ -330,7 +328,6 @@ class OSCatalog(Catalog):
             i += 1
             yield i, number
 
-
     def delete_directories(self, directories, osl):
         number = len(directories)
         for d in directories:
@@ -359,4 +356,3 @@ class OSCatalog(Catalog):
     @classmethod
     def config_fields(cls):
         return {}
-

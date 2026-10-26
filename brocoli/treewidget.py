@@ -1,23 +1,16 @@
-from . import catalog
-from . progress_dialog import ProgressDialog
-from . progress_dialog import progress_from_generator as progress
-from . progress_dialog import unbounded_progress_from_generator as uprogress
-from . exceptions import handle_catalog_exceptions
-from . import exceptions
-from . import navbar
-from . listmanager import ColumnDef
-
-import six
-from six import print_
-
-from six.moves import tkinter as tk
-from six.moves import tkinter_tkfiledialog as filedialog
-from six.moves import tkinter_tksimpledialog as simpledialog
-from six.moves import tkinter_ttk as ttk
-from six.moves import tkinter_messagebox as messagebox
-
 import collections
+import errno
 import re
+import tkinter as tk
+from tkinter import filedialog, messagebox, simpledialog, ttk
+
+import catalog
+import exceptions
+import navbar
+from exceptions import handle_catalog_exceptions
+from listmanager import ColumnDef
+from progress_dialog import ProgressDialog
+from progress_dialog import progress_from_generator as progress
 
 
 class TreeWidget(tk.Frame):
@@ -25,17 +18,24 @@ class TreeWidget(tk.Frame):
     The main Brocoli widget displaying Catalog directory contents inside a
     ttk.TreeView
     """
+
     __placeholder_prefix = '__placeholder_'
     __empty_prefix = '__empty_'
     __dot_prefix = 'dot_'
     __dotdot_prefix = 'dotdot_'
 
-    __prefix_path_re = re.compile('^(?P<prefix>{})(?P<suffix>.*)$'.format('|'.join([
-        __placeholder_prefix,
-        __empty_prefix,
-        __dot_prefix,
-        __dotdot_prefix,
-    ])))
+    __prefix_path_re = re.compile(
+        '^(?P<prefix>{})(?P<suffix>.*)$'.format(
+            '|'.join(
+                [
+                    __placeholder_prefix,
+                    __empty_prefix,
+                    __dot_prefix,
+                    __dotdot_prefix,
+                ]
+            )
+        )
+    )
     __context_menu_upload = 'Upload local files'
     __context_menu_upload_directory = 'Recursive upload'
     __context_menu_download = 'Download to local disk'
@@ -44,13 +44,15 @@ class TreeWidget(tk.Frame):
     __context_menu_goto = 'Go to'
     __context_menu_properties = 'Properties'
 
-    columns_def = collections.OrderedDict([
-        ('#0', ColumnDef('#0', 'path')),
-        ('user', ColumnDef('user', 'owner')),
-        ('size', ColumnDef('size', 'size')),
-        ('nreplicas', ColumnDef('nreplicas', '# of replicas')),
-        ('mtime', ColumnDef('mtime', 'modification time')),
-    ])
+    columns_def = collections.OrderedDict(
+        [
+            ('#0', ColumnDef('#0', 'path')),
+            ('user', ColumnDef('user', 'owner')),
+            ('size', ColumnDef('size', 'size')),
+            ('nreplicas', ColumnDef('nreplicas', '# of replicas')),
+            ('mtime', ColumnDef('mtime', 'modification time')),
+        ]
+    )
 
     def __init__(self, master):
         tk.Frame.__init__(self, master)
@@ -58,8 +60,8 @@ class TreeWidget(tk.Frame):
         self.master = master
         self.root_path = ''
 
-        self.catalog = None
-        self.path = None
+        self.catalog: catalog.Catalog = catalog.OSCatalog()
+        self.path: str = '/'
 
         self.columns = [
             'user',
@@ -68,8 +70,9 @@ class TreeWidget(tk.Frame):
             'mtime',
         ]
 
-        self.navigation_bar = navbar.NavigationBar(self, self.root_path,
-                                                   self.set_path)
+        self.navigation_bar = navbar.NavigationBar(
+            self, self.root_path, self.set_path
+        )
         self.navigation_bar.refresh_but.config(command=self.refresh)
 
         self.navigation_bar.grid(row=0, columnspan=2, sticky='ew')
@@ -78,10 +81,10 @@ class TreeWidget(tk.Frame):
 
         ysb = ttk.Scrollbar(self, orient='vertical', command=self.tree.yview)
         xsb = ttk.Scrollbar(self, orient='horizontal', command=self.tree.xview)
-        self.tree.configure(yscroll=ysb.set, xscroll=xsb.set)
+        self.tree.configure(yscroll=ysb.set, xscroll=xsb.set)  # type: ignore
 
         for c in ['#0'] + self.columns:
-            cd = self.columns_def[c]
+            cd = self.columns_def[c]  # type: ignore[reportArgumentType]
             self.tree.heading(c, text=cd.text, anchor=cd.anchor)
 
         self.tree.bind('<<TreeviewOpen>>', self.open_cb)
@@ -117,25 +120,32 @@ class TreeWidget(tk.Frame):
 
             # verify root path is valid
             if not catalog.isdir(path):
-                messagebox.showerror('Path error',
-                                     ('Path \'{}\' is not a ' +
-                                      'directory').format(path))
+                messagebox.showerror(
+                    'Path error',
+                    ("Path '{}' is not a " + 'directory').format(path),
+                )
                 catalog.close()
                 return False
 
         except IOError as e:
-            if e.errno == exceptions.errno.ENOENT:
-                messagebox.showerror('Connection error',
-                                     ('Connection root path \'{}\' does ' +
-                                      'not exist on catalog').format(path))
+            if e.errno == errno.ENOENT:
+                messagebox.showerror(
+                    'Connection error',
+                    (
+                        "Connection root path '{}' does "
+                        + 'not exist on catalog'
+                    ).format(path),
+                )
             else:
-                messagebox.showerror('Connection error',
-                                     ('Connection Error: {}').format(str(e)))
+                messagebox.showerror(
+                    'Connection error', ('Connection Error: {}').format(str(e))
+                )
             return False
         except (exceptions.ConnectionError, exceptions.NetworkError) as e:
-            messagebox.showerror('Connection error',
-                                 ('Connection failed with error: ' +
-                                  '{}').format(str(e)))
+            messagebox.showerror(
+                'Connection error',
+                ('Connection failed with error: ' + '{}').format(str(e)),
+            )
 
             return False
 
@@ -163,16 +173,18 @@ class TreeWidget(tk.Frame):
 
         try:
             if not self.catalog.isdir(path):
-                messagebox.showerror('Path error',
-                                     ('Path \'{}\' is not a ' +
-                                      'directory').format(path))
+                messagebox.showerror(
+                    'Path error',
+                    ("Path '{}' is not a " + 'directory').format(path),
+                )
                 return False, self.path
 
         except IOError as e:
-            if e.errno == exceptions.errno.ENOENT:
-                messagebox.showerror('Connection error',
-                                     ('Path \'{}\' does ' +
-                                      'not exist on catalog').format(path))
+            if e.errno == errno.ENOENT:
+                messagebox.showerror(
+                    'Connection error',
+                    ("Path '{}' does " + 'not exist on catalog').format(path),
+                )
                 return False, self.path
 
             raise
@@ -189,7 +201,7 @@ class TreeWidget(tk.Frame):
         if self.catalog is None:
             return
 
-        print_('refresh', self.path)
+        print('refresh', self.path)
 
         for child in self.tree.get_children():
             self.tree.delete(child)
@@ -217,27 +229,35 @@ class TreeWidget(tk.Frame):
         self.context_menu.bind('<Map>', _map)
         self.context_menu.bind('<Unmap>', _unmap)
 
-        self.context_menu.add_command(label=self.__context_menu_mkdir,
-                                      command=self.mkdir)
-        self.context_menu.add_command(label=self.__context_menu_download,
-                                      command=self.download)
-        self.context_menu.add_command(label=self.__context_menu_upload,
-                                      command=self.upload)
-        self.context_menu.add_command(label=self.
-                                      __context_menu_upload_directory,
-                                      command=self.upload_directory)
-        self.context_menu.add_command(label=self.__context_menu_delete,
-                                      command=self.delete)
+        self.context_menu.add_command(
+            label=self.__context_menu_mkdir, command=self.mkdir
+        )
+        self.context_menu.add_command(
+            label=self.__context_menu_download, command=self.download
+        )
+        self.context_menu.add_command(
+            label=self.__context_menu_upload, command=self.upload
+        )
+        self.context_menu.add_command(
+            label=self.__context_menu_upload_directory,
+            command=self.upload_directory,
+        )
+        self.context_menu.add_command(
+            label=self.__context_menu_delete, command=self.delete
+        )
 
-        self.context_menu.add_command(label=self.__context_menu_goto,
-                                      command=self.goto_selected)
+        self.context_menu.add_command(
+            label=self.__context_menu_goto, command=self.goto_selected
+        )
 
-        self.context_menu.add_command(label=self.__context_menu_properties,
-                                      command=self.selected_properties)
+        self.context_menu.add_command(
+            label=self.__context_menu_properties,
+            command=self.selected_properties,
+        )
 
         self.tree.bind('<Double-Button-1>', self._goto, add='+')
 
-        if (self.tree.tk.call('tk', 'windowingsystem') == 'aqua'):
+        if self.tree.tk.call('tk', 'windowingsystem') == 'aqua':
             self.tree.bind('<Button-2>', self._select_and_pop)
             self.tree.bind('<Control-Button-1>', self._select_and_pop)
         else:
@@ -275,35 +295,40 @@ class TreeWidget(tk.Frame):
         is_directory = False
         if len(selection) == 1:
             item = selection[0]
-            is_directory = (len(self.tree.get_children(item)) >= 1 or
-                            item.startswith(self.__dot_prefix) or
-                            item.startswith(self.__dotdot_prefix))
+            is_directory = (
+                len(self.tree.get_children(item)) >= 1
+                or item.startswith(self.__dot_prefix)
+                or item.startswith(self.__dotdot_prefix)
+            )
 
             if is_directory:
                 state = tk.ACTIVE
 
         self.context_menu.entryconfig(self.__context_menu_upload, state=state)
-        self.context_menu.entryconfig(self.__context_menu_upload_directory,
-                                      state=state)
+        self.context_menu.entryconfig(
+            self.__context_menu_upload_directory, state=state
+        )
         self.context_menu.entryconfig(self.__context_menu_mkdir, state=state)
 
         self.context_menu.entryconfig(self.__context_menu_goto, state=state)
 
         state = tk.ACTIVE
-        if (item.startswith(self.__empty_prefix) or
-                item.startswith(self.__dotdot_prefix)):
+        if item.startswith(self.__empty_prefix) or item.startswith(
+            self.__dotdot_prefix
+        ):
             state = tk.DISABLED
 
-        self.context_menu.entryconfig(self.__context_menu_download,
-                                      state=state)
+        self.context_menu.entryconfig(
+            self.__context_menu_download, state=state
+        )
 
         state = tk.ACTIVE
-        if (item.startswith(self.__dot_prefix) or
-                item.startswith(self.__dotdot_prefix)):
+        if item.startswith(self.__dot_prefix) or item.startswith(
+            self.__dotdot_prefix
+        ):
             state = tk.DISABLED
 
-        self.context_menu.entryconfig(self.__context_menu_delete,
-                                      state=state)
+        self.context_menu.entryconfig(self.__context_menu_delete, state=state)
 
         self.context_menu.post(e.x_root, e.y_root)
 
@@ -340,20 +365,27 @@ class TreeWidget(tk.Frame):
         if not destdir:
             return
 
-        print_('downloading', selection, 'to', destdir)
+        print('downloading', selection, 'to', destdir)
 
         files, directories = self._split_files_and_directories(selection)
 
         if files:
             with catalog.OperationStatusList(files) as osl:
-                progress(self.master, 'download {} files'.format(len(files)),
-                         self.catalog.download_files(files, destdir, osl))
+                progress(
+                    self.master,
+                    'download {} files'.format(len(files)),
+                    self.catalog.download_files(files, destdir, osl),
+                )
 
         if directories:
             with catalog.OperationStatusList(directories) as osl:
-                progress(self.master,
-                         'download {} directories'.format(len(directories)),
-                         self.catalog.download_directories(directories, destdir, osl))
+                progress(
+                    self.master,
+                    'download {} directories'.format(len(directories)),
+                    self.catalog.download_directories(
+                        directories, destdir, osl
+                    ),
+                )
 
     @handle_catalog_exceptions
     def upload(self):
@@ -362,11 +394,14 @@ class TreeWidget(tk.Frame):
         if not files:
             return
 
-        print_('uploading', files, 'to', path)
+        print('uploading', files, 'to', path)
         if files:
             with catalog.OperationStatusList(files) as osl:
-                progress(self.master, 'upload {} files'.format(len(files)),
-                         self.catalog.upload_files(files, path, osl))
+                progress(
+                    self.master,
+                    'upload {} files'.format(len(files)),
+                    self.catalog.upload_files(files, path, osl),
+                )
 
         pathid = path
         if path == self.path:
@@ -380,11 +415,14 @@ class TreeWidget(tk.Frame):
         if not directory:
             return
 
-        print_('recursively uploading', directory, 'to', path)
+        print('recursively uploading', directory, 'to', path)
 
         with catalog.OperationStatusList([directory]) as osl:
-            progress(self.master, 'recursively upload {} directory'.format(1),
-                     self.catalog.upload_directories((directory, ), path, osl))
+            progress(
+                self.master,
+                'recursively upload {} directory'.format(1),
+                self.catalog.upload_directories((directory,), path, osl),
+            )
 
         pathid = path
         if path == self.path:
@@ -395,7 +433,7 @@ class TreeWidget(tk.Frame):
     def delete(self):
         selection = self.get_selection()
 
-        print_('deleting', selection)
+        print('deleting', selection)
 
         files, directories = self._split_files_and_directories(selection)
 
@@ -412,9 +450,10 @@ class TreeWidget(tk.Frame):
 
         parents = {self.tree.parent(f) for f in selection}
 
-        with ProgressDialog(self.master, '') as progress_bar, \
-                catalog.OperationStatusList(files + directories) as osl:
-
+        with (
+            ProgressDialog(self.master, '') as progress_bar,
+            catalog.OperationStatusList(files + directories) as osl,
+        ):
             if files:
                 n = len(files)
                 progress_bar.set_message('delete {} files'.format(n))
@@ -448,8 +487,9 @@ class TreeWidget(tk.Frame):
     def mkdir(self):
         selected = self.get_selection()[0]
         parent = self.item_path(selected)
-        name = simpledialog.askstring('Create new directory',
-                                      '{} directory name'.format(parent))
+        name = simpledialog.askstring(
+            'Create new directory', '{} directory name'.format(parent)
+        )
         if not name:
             return
 
@@ -473,7 +513,7 @@ class TreeWidget(tk.Frame):
     def goto_selected(self):
         selected = self.get_selection()[0]
         path = self.item_path(selected)
-        print_('go to', selected, path)
+        print('go to', selected, path)
         self.set_path(path)
 
     def selected_properties(self):
@@ -509,20 +549,23 @@ class TreeWidget(tk.Frame):
     def open_cb(self, event):
         iid = self.tree.focus()
         children = self.tree.get_children(iid)
-        if len(children) == 1 and \
-           children[0].startswith(self.__placeholder_prefix):
+        if len(children) == 1 and children[0].startswith(
+            self.__placeholder_prefix
+        ):
             self.process_directory(iid, iid)
 
     def __fill_item(self, parent, path, name, st):
         abspath = self.catalog.join(path, name)
 
         values = [st[k] for k in self.columns]
-        oid = self.tree.insert(parent, 'end', iid=abspath, text=name,
-                               open=False, values=values)
+        oid = self.tree.insert(
+            parent, 'end', iid=abspath, text=name, open=False, values=values
+        )
 
         if st['isdir']:
-            self.tree.insert(oid, 'end',
-                             iid=self.__placeholder_prefix + abspath)
+            self.tree.insert(
+                oid, 'end', iid=self.__placeholder_prefix + abspath
+            )
 
     def process_directory(self, parent, path):
 
@@ -535,15 +578,20 @@ class TreeWidget(tk.Frame):
         if parent == '':
             if path != self.root_path:
                 ppath = self.catalog.dirname(path)
-                self.tree.insert(parent, 'end',
-                                 iid=self.__dotdot_prefix + ppath,
-                                 text='..')
-            self.tree.insert(parent, 'end', iid=self.__dot_prefix + path,
-                             text='.')
+                self.tree.insert(
+                    parent, 'end', iid=self.__dotdot_prefix + ppath, text='..'
+                )
+            self.tree.insert(
+                parent, 'end', iid=self.__dot_prefix + path, text='.'
+            )
 
         if not entries:
-            self.tree.insert(parent, 'end', iid=self.__empty_prefix + path,
-                             text='<empty dir>')
+            self.tree.insert(
+                parent,
+                'end',
+                iid=self.__empty_prefix + path,
+                text='<empty dir>',
+            )
             return
 
         for k, v in entries.items():

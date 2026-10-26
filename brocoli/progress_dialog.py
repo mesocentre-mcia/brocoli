@@ -2,15 +2,16 @@
 Progression dialog classes
 """
 
-from six.moves import tkinter as tk
-from six.moves import tkinter_ttk as ttk
-from six import print_
+import tkinter as tk
+from tkinter import ttk
+
 
 class UnboundedProgressDialog:
     """
     Displays a progression dialog without information on the completion of the
     task but with simple feeling of something evolving
     """
+
     def __init__(self, parent, opname, **kwargs):
         self.toplevel = tk.Toplevel(parent, **kwargs)
         self.toplevel.title(opname)
@@ -21,8 +22,9 @@ class UnboundedProgressDialog:
         self.label = tk.Label(self.toplevel, text=opname)
         self.label.pack()
 
-        self.progress = ttk.Progressbar(self.toplevel, orient='horizontal',
-                                        mode='indeterminate')
+        self.progress = ttk.Progressbar(
+            self.toplevel, orient='horizontal', mode='indeterminate'
+        )
 
         self.progress.pack(expand=True, fill=tk.BOTH, side=tk.TOP)
 
@@ -33,11 +35,18 @@ class UnboundedProgressDialog:
     def finish(self):
         self.toplevel.destroy()
 
+    def __enter__(self):
+        return self
+
+    def __exit__(self, type, value, traceback):
+        self.finish()
+
 
 class ProgressDialog:
     """
     Displays a dialog with a completion percentage
     """
+
     def __init__(self, parent, opname, interrupt=True, **kwargs):
         self.maximum = 100
         self.toplevel = tk.Toplevel(parent, **kwargs)
@@ -53,16 +62,20 @@ class ProgressDialog:
 
         self.count.set(-1)
 
-        self.progress = ttk.Progressbar(self.toplevel, orient='horizontal',
-                                        mode='determinate',
-                                        variable=self.count,
-                                        maximum=self.maximum)
+        self.progress = ttk.Progressbar(
+            self.toplevel,
+            orient='horizontal',
+            mode='determinate',
+            variable=self.count,
+            maximum=self.maximum,
+        )
 
         self.progress.pack(expand=True, fill=tk.BOTH, side=tk.TOP)
         self.interrupted = False
         if interrupt:
-            interrupt_btn = tk.Button(self.toplevel, text='Interrupt',
-                                      command=self.interrupt)
+            interrupt_btn = tk.Button(
+                self.toplevel, text='Interrupt', command=self.interrupt
+            )
             interrupt_btn.pack()
 
     def interrupt(self):

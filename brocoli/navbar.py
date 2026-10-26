@@ -2,9 +2,8 @@
 Navigation bar
 """
 
-from six import print_
-from six.moves import tkinter as tk
-from six.moves import tkinter_ttk as ttk
+import tkinter as tk
+from tkinter import ttk
 
 
 class HistoryCombobox(ttk.Combobox):
@@ -16,7 +15,6 @@ class HistoryCombobox(ttk.Combobox):
             self.delete(0, tk.END)
             self.insert(0, initial_path)
             self.history_append(initial_path)
-
 
     def history_append(self, value):
         if value in self.history:
@@ -30,7 +28,7 @@ class HistoryCombobox(ttk.Combobox):
 
 
 class NavigationBar(tk.Frame):
-    def __init__(self, master, initial_path='', change_path_cb = None):
+    def __init__(self, master, initial_path='', change_path_cb=None):
         tk.Frame.__init__(self, master)
 
         self.change_path_cb = change_path_cb
@@ -55,7 +53,7 @@ class NavigationBar(tk.Frame):
         self.path_entry.history_append(new_path)
 
     def path_changed(self, e):
-        print_('new path', self.path_entry.get())
+        print('new path', self.path_entry.get())
         if self.change_path_cb is not None:
             ok, path = self.change_path_cb(self.path_entry.get())
             if not ok:

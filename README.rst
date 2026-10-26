@@ -25,7 +25,6 @@ Dependencies
 
 Brocoli depends on the following packages:
 
-- six: https://pypi.python.org/pypi/six
 - python-irodsclient >= 0.8.0: https://pypi.python.org/pypi/python-irodsclient
 
 Installing with pip

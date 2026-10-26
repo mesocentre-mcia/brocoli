@@ -1,21 +1,27 @@
-
-from six import print_
-from six.moves import tkinter as tk
-from six.moves import tkinter_ttk as ttk
-
 import collections
 import copy
+import tkinter as tk
+from tkinter import ttk
+from typing import Literal
 
-from . import form
-from . dialog import BrocoliDialog
-from . exceptions import handle_catalog_exceptions
+import form
+from dialog import BrocoliDialog
+from exceptions import handle_catalog_exceptions
+from form import FormField
 
 
 class ColumnDef(object):
-    def __init__(self, name, text, anchor='w', form_field=None, display=True):
+    def __init__(
+        self,
+        name: str,
+        text: str,
+        anchor: Literal['n', 's', 'e', 'w'] = 'w',
+        form_field: FormField | None = None,
+        display: bool = True,
+    ):
         self.name = name
         self.text = text
-        self.anchor = anchor
+        self.anchor: Literal['n', 's', 'e', 'w'] = anchor
         self.form_field = form_field
         self.display = display
 
@@ -54,19 +60,24 @@ class ItemConfigDialog(BrocoliDialog):
             self.result.update(ff.get_contents())
 
 
+def _nop(*args, **kwargs) -> None:
+    pass
+
+
 class ListManager(tk.Frame):
-    def __init__(self, master, columns_def, add_cb=None, remove_cb=None,
-                 edit_cb=None):
+    def __init__(
+        self, master, columns_def, add_cb=None, remove_cb=None, edit_cb=None
+    ):
         tk.Frame.__init__(self, master)
 
         self.master = master
         self.columns_def = columns_def
 
-        self.fields = collections.OrderedDict([
-            (k, cd.form_field) for k, cd in self.columns_def.items()
-        ])
+        self.fields = collections.OrderedDict(
+            [(k, cd.form_field) for k, cd in self.columns_def.items()]
+        )
 
-        self.items = None
+        self.items = collections.OrderedDict()
 
         column_ids = [
             k for k, cd in self.columns_def.items() if cd.display and k != '#0'
@@ -76,7 +87,7 @@ class ListManager(tk.Frame):
 
         ysb = ttk.Scrollbar(self, orient='vertical', command=self.tree.yview)
         xsb = ttk.Scrollbar(self, orient='horizontal', command=self.tree.xview)
-        self.tree.configure(yscroll=ysb.set, xscroll=xsb.set)
+        self.tree.configure(yscroll=ysb.set, xscroll=xsb.set)  # type: ignore
 
         for c in ['#0'] + column_ids:
             cd = self.columns_def[c]
@@ -94,26 +105,34 @@ class ListManager(tk.Frame):
         self.editbut = None
         self.duplicatebut = None
 
-        self.add_cb = add_cb
+        self.add_cb = _nop
         if add_cb is not None:
+            self.add_cb = add_cb
             self.newbut = tk.Button(butbox, text='Add', command=self.add)
             self.newbut.grid(row=0, column=0, sticky='ew')
 
-        self.remove_cb = remove_cb
+        self.remove_cb = _nop
         if remove_cb is not None:
-            self.removebut = tk.Button(butbox, text='Remove',
-                                       command=self.remove, state=tk.DISABLED)
+            self.remove_cb = remove_cb
+            self.removebut = tk.Button(
+                butbox, text='Remove', command=self.remove, state=tk.DISABLED
+            )
             self.removebut.grid(row=1, column=0, sticky='ew')
 
-        self.edit_cb = edit_cb
+        self.edit_cb = _nop
         if edit_cb is not None:
-            self.editbut = tk.Button(butbox, text='Edit', command=self.edit,
-                                     state=tk.DISABLED)
+            self.edit_cb = edit_cb
+            self.editbut = tk.Button(
+                butbox, text='Edit', command=self.edit, state=tk.DISABLED
+            )
             self.editbut.grid(row=2, column=0, sticky='ew')
 
-            self.duplicatebut = tk.Button(butbox, text='duplicate',
-                                          command=self.duplicate,
-                                          state=tk.DISABLED)
+            self.duplicatebut = tk.Button(
+                butbox,
+                text='duplicate',
+                command=self.duplicate,
+                state=tk.DISABLED,
+            )
             self.duplicatebut.grid(row=3, column=0, sticky='ew')
 
         self.rowconfigure(0, weight=1)
@@ -126,16 +145,19 @@ class ListManager(tk.Frame):
         for child in self.tree.get_children():
             self.tree.delete(child)
 
-        self.items = collections.OrderedDict([(v.get('iid', v['#0']), v)
-                                              for v in rows])
+        self.items = collections.OrderedDict(
+            [(v.get('iid', v['#0']), v) for v in rows]
+        )
 
         for v in rows:
-            values = [v[c] for c in self.columns_def
-                      if c != '#0' and c != 'iid']
+            values = [
+                v[c] for c in self.columns_def if c != '#0' and c != 'iid'
+            ]
             iid = v.get('iid', v['#0'])
 
-            root_node = self.tree.insert('', 'end', iid=iid, text=v['#0'],
-                                         open=True, values=values)
+            self.tree.insert(
+                '', 'end', iid=iid, text=v['#0'], open=True, values=values
+            )
 
     @handle_catalog_exceptions
     def add(self):
@@ -191,8 +213,9 @@ class ListManager(tk.Frame):
             else:
                 duped = True
 
-            self.tree.insert('', 'end', iid=new_name, text=new_name,
-                             values=values)
+            self.tree.insert(
+                '', 'end', iid=new_name, text=new_name, values=values
+            )
         else:
             self.tree.item(selected, text=selected, values=values)
 
@@ -205,8 +228,11 @@ class ListManager(tk.Frame):
         self.edit(duplicate=True)
 
     def selchanged(self, event):
-        buts = [b for b in [self.editbut, self.removebut, self.duplicatebut]
-                if b is not None]
+        buts = [
+            b
+            for b in [self.editbut, self.removebut, self.duplicatebut]
+            if b is not None
+        ]
         if self.tree.selection():
             for b in buts:
                 b.config(state=tk.NORMAL)
@@ -216,8 +242,9 @@ class ListManager(tk.Frame):
 
 
 class List(object):
-    def __init__(self, column_defs, rows=[], add_cb=None, remove_cb=None,
-                 edit_cb=None):
+    def __init__(
+        self, column_defs, rows=[], add_cb=None, remove_cb=None, edit_cb=None
+    ):
         self.column_defs = column_defs
         self.rows = rows
         self.add_cb = add_cb
@@ -225,8 +252,13 @@ class List(object):
         self.edit_cb = edit_cb
 
     def get_widget(self, master):
-        lm = ListManager(master, self.column_defs, add_cb=self.add_cb,
-                         remove_cb=self.remove_cb, edit_cb=self.edit_cb)
+        lm = ListManager(
+            master,
+            self.column_defs,
+            add_cb=self.add_cb,
+            remove_cb=self.remove_cb,
+            edit_cb=self.edit_cb,
+        )
         lm.populate(self.rows)
 
         return lm

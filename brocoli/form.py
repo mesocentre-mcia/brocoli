@@ -1,19 +1,18 @@
-from six import print_
-from six.moves import tkinter as tk
-from six.moves import tkinter_ttk as ttk
-from six.moves import tkinter_tkfiledialog as filedialog
-
-import re
-
 """
 Defines helper classes to build forms
 """
+
+import re
+import tkinter as tk
+from tkinter import filedialog, ttk
+from typing import Callable, Literal
 
 
 class FormField(object):
     """
     Base class for form fields objects. Most methods should be overridden.
     """
+
     def __init__(self, text='', tags=None):
         """
         Constructor
@@ -22,9 +21,9 @@ class FormField(object):
         self.tags = tags or []
 
     def reset(self):
-        '''
+        """
         Resets internal formField state
-        '''
+        """
         raise NotImplementedError
 
     def from_string(self, s):
@@ -45,7 +44,7 @@ class FormField(object):
     def get_contents(self):
         return {}
 
-    def get_widget(self, master):
+    def get_widget(self, master) -> tk.Widget:
         """
         Creates a new "entry" widget
         """
@@ -55,8 +54,10 @@ class FormField(object):
         """
         Returns a pair consisting of a label and an "entry" widget
         """
-        return (tk.Label(master, text=self.text, anchor='e'),
-                self.get_widget(master))
+        return (
+            tk.Label(master, text=self.text, anchor='e'),
+            self.get_widget(master),
+        )
 
     def disables(self):
         """
@@ -75,8 +76,15 @@ class TextField(FormField):
     """
     A FormField holding a text (a tk.Entry)
     """
-    def __init__(self, text, default_value='', validate_command=None,
-                 password_mode=False, tags=None):
+
+    def __init__(
+        self,
+        text,
+        default_value='',
+        validate_command=None,
+        password_mode=False,
+        tags=None,
+    ):
         super(TextField, self).__init__(text, tags=tags)
 
         self.var = tk.StringVar()
@@ -94,7 +102,7 @@ class TextField(FormField):
     def to_string(self):
         return self.var.get()
 
-    def get_widget(self, master):
+    def get_widget(self, master) -> tk.Widget:
         show = ''
         if self.password_mode:
             show = '*'
@@ -112,11 +120,13 @@ class HostnameField(TextField):
     """
     A TextField accepting host names only
     """
-    __hostname_re = re.compile('^[_\-\d\w\.]+$')
+
+    __hostname_re = re.compile(r'^[_\-\d\w\.]+$')
 
     def __init__(self, text, default_value='', tags=None):
-        super(HostnameField, self).__init__(text, default_value, self.validate,
-                                            tags=tags)
+        super(HostnameField, self).__init__(
+            text, default_value, self.validate, tags=tags
+        )
 
     def validate(self, v):
         ok = self.__hostname_re.match(v) is not None
@@ -129,10 +139,18 @@ class PasswordField(TextField):
     A TextField for a password. The tk.Entry displays stars instead of the
     current text value
     """
-    def __init__(self, text, encode=lambda s: s, decode=lambda s: s,
-                 return_cb=None, tags=None):
-        super(PasswordField, self).__init__(text, password_mode=True,
-                                            tags=tags)
+
+    def __init__(
+        self,
+        text,
+        encode=lambda s: s,
+        decode=lambda s: s,
+        return_cb: Callable | None = None,
+        tags=None,
+    ):
+        super(PasswordField, self).__init__(
+            text, password_mode=True, tags=tags
+        )
 
         self.encode = encode
         self.decode = decode
@@ -144,39 +162,52 @@ class PasswordField(TextField):
     def to_string(self):
         return self.encode(self.var.get())
 
-    def get_widget(self, master):
+    def get_widget(self, master) -> tk.Widget:
         entry = super(PasswordField, self).get_widget(master)
 
         if self.return_cb is not None:
-            entry.bind('<Return>', lambda e: self.return_cb())
+
+            def cb(_event):
+                self.return_cb()  # type: ignore
+
+            entry.bind('<Return>', cb)
 
         return entry
 
 
 class IntegerField(TextField):
     """
-    A TextField accepting only integer litterals
+    An IntegerField accepting only integer litterals
     """
+
     def validate(self, v):
         try:
-            iv = int(v)
-            return True
-        except:
-            pass
+            int(v)
+        except ValueError:
+            return False
 
-        return False
+        return True
 
-    def __init__(self, text, default_value=0, tags=None):
-        super(IntegerField, self).__init__(text, default_value, self.validate,
-                                           tags=tags)
+    def __init__(self, text, default_value: int = 0, tags=None):
+        super(IntegerField, self).__init__(
+            text, str(default_value), self.validate, tags=tags
+        )
 
 
 class BooleanField(FormField):
     """
     A FormField holding a bool, manifested by a tk.Checkbutton
     """
-    def __init__(self, text, default_value=False, state_change_cb=None,
-                 disables_tags=None, enables_tags=None, tags=None):
+
+    def __init__(
+        self,
+        text,
+        default_value=False,
+        state_change_cb=None,
+        disables_tags=None,
+        enables_tags=None,
+        tags=None,
+    ):
         super(BooleanField, self).__init__(text, tags=tags)
 
         self.text = text
@@ -196,16 +227,21 @@ class BooleanField(FormField):
     def to_string(self):
         return str(self.var.get())
 
-    def get_widget(self, master):
+    def get_widget(self, master) -> tk.Widget:
         def changed(*args):
             if self.state_change_cb is not None:
                 self.state_change_cb(self.var.get())
 
             master.disenables_changed(self)
 
-        return tk.Checkbutton(master, variable=self.var,
-                              onvalue=True, offvalue=False,
-                              command=changed, anchor='w')
+        return tk.Checkbutton(
+            master,
+            variable=self.var,
+            onvalue=True,
+            offvalue=False,
+            command=changed,
+            anchor='w',
+        )
 
     def disables(self):
         return self.disables_tags
@@ -230,6 +266,7 @@ class FieldContainer(tk.Frame, object):
     """
     A tk.Frame sub-class specialized to propagate state changes to its children
     """
+
     def config(self, **options):
         frame_options = options.copy()
 
@@ -237,9 +274,10 @@ class FieldContainer(tk.Frame, object):
             v = frame_options['state']
             del frame_options['state']
 
-            for slave in (self.pack_slaves() + self.grid_slaves() +
-                          self.place_slaves()):
-                slave.config(state=v)
+            for slave in (
+                self.pack_slaves() + self.grid_slaves() + self.place_slaves()
+            ):
+                slave.config(state=v)  # type: ignore
 
         tk.Frame.config(self, **frame_options)
 
@@ -249,8 +287,10 @@ class RadioChoiceField(FormField):
     A FormField allowing to choose between several fixed values, manifested by
     tk.Radiobuttons
     """
-    def __init__(self, text, values, default_value=None, vertical=True,
-                 tags=None):
+
+    def __init__(
+        self, text, values, default_value=None, vertical=True, tags=None
+    ):
         super(RadioChoiceField, self).__init__(text, tags=tags)
 
         self.values = values
@@ -261,7 +301,7 @@ class RadioChoiceField(FormField):
         self.default_value = default_value
         self.reset()
 
-        self.side = tk.TOP
+        self.side: Literal['top', 'left'] = tk.TOP
         if not vertical:
             self.side = tk.LEFT
 
@@ -274,7 +314,7 @@ class RadioChoiceField(FormField):
     def to_string(self):
         return self.var.get()
 
-    def get_widget(self, master):
+    def get_widget(self, master) -> tk.Widget:
         frame = FieldContainer(master)
         frame.configure(relief=tk.GROOVE, borderwidth=2)
 
@@ -282,7 +322,9 @@ class RadioChoiceField(FormField):
         inner_frame.pack()
 
         for v in self.values:
-            rb = tk.Radiobutton(inner_frame, text=v, value=v, variable=self.var)
+            rb = tk.Radiobutton(
+                inner_frame, text=v, value=v, variable=self.var
+            )
             rb.pack(side=self.side, anchor=tk.NW)
 
         return frame
@@ -293,6 +335,7 @@ class ComboboxChoiceField(FormField):
     A FormField allowing to choose between several fixed values, manifested by
     a ttk.Combobox
     """
+
     def __init__(self, text, values, default_value=None, tags=None):
         super(ComboboxChoiceField, self).__init__(text, tags=tags)
 
@@ -313,7 +356,7 @@ class ComboboxChoiceField(FormField):
     def to_string(self):
         return self.var.get()
 
-    def get_widget(self, master):
+    def get_widget(self, master) -> tk.Widget:
         return ttk.Combobox(master, values=self.values, textvariable=self.var)
 
 
@@ -321,11 +364,11 @@ class FileSelectorField(TextField):
     """
     A FormField allowing to choose a local file
     """
-    def __init__(self, text, default_value='',
-                 tags=None):
+
+    def __init__(self, text, default_value='', tags=None):
         super(FileSelectorField, self).__init__(text, default_value, tags=tags)
 
-    def get_widget(self, master):
+    def get_widget(self, master) -> tk.Widget:
         frame = FieldContainer(master)
 
         entry = tk.Entry(frame, textvariable=self.var)
@@ -351,6 +394,7 @@ class FormFrame(tk.Frame, object):
     A tk.Frame fr holding a form (i.e. a list of FormField generated widget
     pairs)
     """
+
     class TagTargets(list):
         def __init__(self):
             self.state = tk.DISABLED
@@ -443,8 +487,9 @@ class FormFrame(tk.Frame, object):
 
 class CboxSubForm(ComboboxChoiceField):
     def __init__(self, text, item_dict, default_value=None, tags=None):
-        super(CboxSubForm, self).__init__(text, item_dict.keys(),
-                                          default_value, tags=tags)
+        super(CboxSubForm, self).__init__(
+            text, item_dict.keys(), default_value, tags=tags
+        )
 
         self.item_dict = item_dict
 
@@ -495,12 +540,13 @@ class FrameGenerator(object):
     def __init__(self, fields):
         self.fields = fields
 
-    def get_widget(self, master):
+    def get_widget(self, master) -> tk.Widget:
         ff = FormFrame(master)
 
         ff.grid_fields(self.fields)
 
         return ff
+
 
 if __name__ == '__main__':
     master = tk.Tk()
@@ -513,11 +559,13 @@ if __name__ == '__main__':
 
     if_ = IntegerField('integer:', 12, tags=['toto'])
 
-    rbc = RadioChoiceField('radiochoice:', ['one', 'two', 'three'],
-                           vertical=False, tags=['toto'])
+    rbc = RadioChoiceField(
+        'radiochoice:', ['one', 'two', 'three'], vertical=False, tags=['toto']
+    )
 
-    cbcf = ComboboxChoiceField('comboboxchoice:', ['yi', 'er', 'san'],
-                               tags=['toto'])
+    cbcf = ComboboxChoiceField(
+        'comboboxchoice:', ['yi', 'er', 'san'], tags=['toto']
+    )
 
     ff = FormFrame(master)
     ff.grid_fields([hf, bf, pf, if_, rbc, cbcf])

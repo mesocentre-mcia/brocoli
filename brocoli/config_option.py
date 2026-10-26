@@ -11,4 +11,3 @@ def option_is_true(option):
 
 def option_is_false(option):
     return not option_is_true(option)
-

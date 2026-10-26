@@ -1,0 +1,32 @@
+[project]
+name = "brocoli"
+version = "0.8.0"
+description = "Browse Collections for iRODS"
+readme = "README.rst"
+authors = [
+    {name = "Pierre Gay", email = "pierre.gay@u-bordeaux.fr"},
+]
+license = "BSD-3-Clause"
+
+requires-python = ">=3.10"
+
+dependencies = [
+    "python-irodsclient>=3.3.0",
+]
+
+classifiers=[
+  'Development Status :: 4 - Beta',
+  'Topic :: Desktop Environment :: File Managers',
+]
+
+[project.urls]
+homepage = "https://github.com/mesocentre-mcia/brocoli"
+
+[tool.ruff]
+line-length = 79
+
+[tool.ruff.lint]
+
+[tool.ruff.format]
+# Use single quotes in `ruff format`.
+quote-style = "single"

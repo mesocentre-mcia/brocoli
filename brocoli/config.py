@@ -1,18 +1,14 @@
-from . import catalog
-from . import irodscatalog
-
-from six.moves import configparser
-from six import print_
-
+import collections
+import configparser
 import os
 import os.path
 import stat
-import tempfile
-import collections
+
+import catalog
+import irodscatalog
 
 # default config location
-default_config_filename = os.path.join(os.path.expanduser('~'),
-                                       '.brocoli.ini')
+default_config_filename = os.path.join(os.path.expanduser('~'), '.brocoli.ini')
 
 # available catalogs
 catalog_dict = {
@@ -52,7 +48,9 @@ class Config(collections.OrderedDict):
         return cat, conn['root_path']
 
     def connection_names(self):
-        return [k.split(':', 1)[1] for k in self if k.startswith('connection:')]
+        return [
+            k.split(':', 1)[1] for k in self if k.startswith('connection:')
+        ]
 
     def default_connection_name(self):
         return self[SETTINGS].get('default_connection', None)
