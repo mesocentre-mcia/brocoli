@@ -1,17 +1,29 @@
 import irods.exception as ex
 import irods.keywords as kw
 from irods.data_object import irods_basename, irods_dirname, iRODSDataObject
-from irods.manager.data_object_manager import DataObjectManager
+from irods.manager.data_object_manager import (
+    DEFAULT_NUMBER_OF_THREADS,
+    DataObjectManager,
+)
 from irods.models import DataObject
 
 
 class ModifiedDataObjectManager(DataObjectManager):
-    def get(self, path, local_path=None, **options):
+    def get(
+        self,
+        path,
+        local_path=None,
+        num_threads=DEFAULT_NUMBER_OF_THREADS,
+        updatables=(),
+        **options,
+    ):
         parent = self.sess.collections.get(irods_dirname(path))
 
         # TODO: optimize
         if local_path:
-            self._download(path, local_path, **options)
+            self._download(
+                path, local_path, num_threads, updatables, **options
+            )
 
         query = (
             self.sess.query(DataObject)
