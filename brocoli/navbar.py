@@ -53,9 +53,10 @@ class NavigationBar(tk.Frame):
         self.path_entry.history_append(new_path)
 
     def path_changed(self, e):
-        print('new path', self.path_entry.get())
+        path = self.path_entry.get()
+
         if self.change_path_cb is not None:
-            ok, path = self.change_path_cb(self.path_entry.get())
+            ok, path = self.change_path_cb(path)
             if not ok:
                 self.set_path(path)
 
