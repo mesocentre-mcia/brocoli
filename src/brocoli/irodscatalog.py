@@ -14,23 +14,21 @@ import ssl
 import tkinter as tk
 from typing import Any
 
-import catalog
-import exceptions
-import form
 import irods.constants as const
 import irods.exception as ex
 import irods.keywords as kw
-import irods.message as message
-from config_option import option_is_true
-from irods import password_obfuscation
+from irods import message, password_obfuscation
 from irods.access import iRODSAccess
 from irods.api_number import api_number
 from irods.column import Like
 from irods.data_object import chunks
 from irods.models import Collection, DataObject
 from irods.session import iRODSSession
-from irodsdom import ModifiedDataObjectManager
-from listmanager import ColumnDef, List
+
+from brocoli import catalog, exceptions, form
+from brocoli.config_option import option_is_true
+from brocoli.irodsdom import ModifiedDataObjectManager
+from brocoli.listmanager import ColumnDef, List
 
 if hasattr(os, 'getuid'):
     _getuid = os.getuid

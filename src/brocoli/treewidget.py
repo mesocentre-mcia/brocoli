@@ -4,13 +4,11 @@ import re
 import tkinter as tk
 from tkinter import filedialog, messagebox, simpledialog, ttk
 
-import catalog
-import exceptions
-import navbar
-from exceptions import handle_catalog_exceptions
-from listmanager import ColumnDef
-from progress_dialog import ProgressDialog
-from progress_dialog import progress_from_generator as progress
+from brocoli import catalog, exceptions, navbar
+from brocoli.exceptions import handle_catalog_exceptions
+from brocoli.listmanager import ColumnDef
+from brocoli.progress_dialog import ProgressDialog
+from brocoli.progress_dialog import progress_from_generator as progress
 
 
 class TreeWidget(tk.Frame):

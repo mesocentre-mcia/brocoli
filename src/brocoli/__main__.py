@@ -1,9 +1,8 @@
 import argparse
 import tkinter as tk
 
-import config
-import preferences
-from treewidget import TreeWidget
+from brocoli import config, preferences
+from brocoli.treewidget import TreeWidget
 
 # Brocoli version string
 __version__ = '0.7.3'

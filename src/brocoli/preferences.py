@@ -8,10 +8,9 @@ import tempfile
 import tkinter as tk
 from tkinter import ttk
 
-import config
-import form
-from dialog import BrocoliDialog
-from treewidget import TreeWidget
+from brocoli import config, form
+from brocoli.dialog import BrocoliDialog
+from brocoli.treewidget import TreeWidget
 
 
 class ConnectionConfigDialog(BrocoliDialog):

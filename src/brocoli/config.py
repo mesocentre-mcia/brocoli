@@ -4,8 +4,7 @@ import os
 import os.path
 import stat
 
-import catalog
-import irodscatalog
+from brocoli import catalog, irodscatalog
 
 # default config location
 default_config_filename = os.path.join(os.path.expanduser('~'), '.brocoli.ini')

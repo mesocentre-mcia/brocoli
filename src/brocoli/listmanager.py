@@ -4,10 +4,10 @@ import tkinter as tk
 from tkinter import ttk
 from typing import Literal
 
-import form
-from dialog import BrocoliDialog
-from exceptions import handle_catalog_exceptions
-from form import FormField
+from brocoli import form
+from brocoli.dialog import BrocoliDialog
+from brocoli.exceptions import handle_catalog_exceptions
+from brocoli.form import FormField
 
 
 class ColumnDef(object):
