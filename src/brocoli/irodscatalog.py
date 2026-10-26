@@ -736,7 +736,7 @@ class iRODSCatalogBase(catalog.Catalog):
             KeyValPair_PI=message.StringStringMap(options),
         )
         msg = message.iRODSMessage(
-            b'RODS_API_REQ',
+            'RODS_API_REQ',  # pyright: ignore[reportArgumentType] (as of prc 3.3.0 type is intended to be str, not bytes)
             msg=message_body,
             int_info=api_number['RM_COLL_AN'],
         )
