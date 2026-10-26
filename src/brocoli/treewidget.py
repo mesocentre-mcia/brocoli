@@ -3,6 +3,7 @@ import errno
 import re
 import tkinter as tk
 from tkinter import filedialog, messagebox, simpledialog, ttk
+from typing import ClassVar
 
 from brocoli import catalog, exceptions, navbar
 from brocoli.exceptions import handle_catalog_exceptions
@@ -42,7 +43,7 @@ class TreeWidget(tk.Frame):
     __context_menu_goto = 'Go to'
     __context_menu_properties = 'Properties'
 
-    columns_def = collections.OrderedDict(
+    columns_def: ClassVar = collections.OrderedDict(
         [
             ('#0', ColumnDef('#0', 'path')),
             ('user', ColumnDef('user', 'owner')),
@@ -81,7 +82,7 @@ class TreeWidget(tk.Frame):
         xsb = ttk.Scrollbar(self, orient='horizontal', command=self.tree.xview)
         self.tree.configure(yscroll=ysb.set, xscroll=xsb.set)  # type: ignore
 
-        for c in ['#0'] + self.columns:
+        for c in ['#0', *self.columns]:
             cd = self.columns_def[c]  # type: ignore[reportArgumentType]
             self.tree.heading(c, text=cd.text, anchor=cd.anchor)
 
@@ -125,7 +126,7 @@ class TreeWidget(tk.Frame):
                 catalog.close()
                 return False
 
-        except IOError as e:
+        except OSError as e:
             if e.errno == errno.ENOENT:
                 messagebox.showerror(
                     'Connection error',
@@ -136,7 +137,7 @@ class TreeWidget(tk.Frame):
                 )
             else:
                 messagebox.showerror(
-                    'Connection error', ('Connection Error: {}').format(str(e))
+                    'Connection error', (f'Connection Error: {e!s}')
                 )
             return False
         except (exceptions.ConnectionError, exceptions.NetworkError) as e:
@@ -177,7 +178,7 @@ class TreeWidget(tk.Frame):
                 )
                 return False, self.path
 
-        except IOError as e:
+        except OSError as e:
             if e.errno == errno.ENOENT:
                 messagebox.showerror(
                     'Connection error',
@@ -316,9 +317,7 @@ class TreeWidget(tk.Frame):
         ):
             state = tk.DISABLED
 
-        self.context_menu.entryconfig(
-            self.__context_menu_download, state=state
-        )
+        self.context_menu.entryconfig(self.__context_menu_download, state=state)
 
         state = tk.ACTIVE
         if item.startswith(self.__dot_prefix) or item.startswith(
@@ -371,7 +370,7 @@ class TreeWidget(tk.Frame):
             with catalog.OperationStatusList(files) as osl:
                 progress(
                     self.master,
-                    'download {} files'.format(len(files)),
+                    f'download {len(files)} files',
                     self.catalog.download_files(files, destdir, osl),
                 )
 
@@ -379,7 +378,7 @@ class TreeWidget(tk.Frame):
             with catalog.OperationStatusList(directories) as osl:
                 progress(
                     self.master,
-                    'download {} directories'.format(len(directories)),
+                    f'download {len(directories)} directories',
                     self.catalog.download_directories(
                         directories, destdir, osl
                     ),
@@ -397,7 +396,7 @@ class TreeWidget(tk.Frame):
             with catalog.OperationStatusList(files) as osl:
                 progress(
                     self.master,
-                    'upload {} files'.format(len(files)),
+                    f'upload {len(files)} files',
                     self.catalog.upload_files(files, path, osl),
                 )
 
@@ -418,7 +417,7 @@ class TreeWidget(tk.Frame):
         with catalog.OperationStatusList([directory]) as osl:
             progress(
                 self.master,
-                'recursively upload {} directory'.format(1),
+                f'recursively upload {1} directory',
                 self.catalog.upload_directories((directory,), path, osl),
             )
 
@@ -439,9 +438,9 @@ class TreeWidget(tk.Frame):
             msg = 'Delete '
             msg_list = []
             if len(files) > 0:
-                msg_list.append('{} files'.format(len(files)))
+                msg_list.append(f'{len(files)} files')
             if len(directories) > 0:
-                msg_list.append('{} directories'.format(len(directories)))
+                msg_list.append(f'{len(directories)} directories')
             msg += ' and '.join(msg_list) + '?'
             if not messagebox.askokcancel('Confirm Delete', msg):
                 return
@@ -454,7 +453,7 @@ class TreeWidget(tk.Frame):
         ):
             if files:
                 n = len(files)
-                progress_bar.set_message('delete {} files'.format(n))
+                progress_bar.set_message(f'delete {n} files')
                 progress_bar.set(0, n)
 
                 for p, n in self.catalog.delete_files(files, osl):
@@ -466,7 +465,7 @@ class TreeWidget(tk.Frame):
 
             if directories:
                 n = len(directories)
-                progress_bar.set_message('delete {} directories'.format(n))
+                progress_bar.set_message(f'delete {n} directories')
                 progress_bar.set(0, n)
 
                 for p, n in self.catalog.delete_directories(directories, osl):
@@ -486,7 +485,7 @@ class TreeWidget(tk.Frame):
         selected = self.get_selection()[0]
         parent = self.item_path(selected)
         name = simpledialog.askstring(
-            'Create new directory', '{} directory name'.format(parent)
+            'Create new directory', f'{parent} directory name'
         )
         if not name:
             return

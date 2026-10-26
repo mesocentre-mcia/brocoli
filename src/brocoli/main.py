@@ -44,7 +44,7 @@ class SwitcherSubmenu:
         self.menu.insert_cascade(index, label=self.menu_name, menu=switch_menu)
 
 
-class BrocoliApplication(object):
+class BrocoliApplication:
     def __init__(self, cfg):
         # run Tk
         self.root = tk.Tk()

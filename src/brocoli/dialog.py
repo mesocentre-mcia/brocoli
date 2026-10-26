@@ -2,7 +2,7 @@ import tkinter as tk
 from tkinter import simpledialog
 
 
-class BrocoliDialog(simpledialog.Dialog, object):
+class BrocoliDialog(simpledialog.Dialog):
     def buttonbox(self):
         # tweak to allow body expansion inside the simpledialog
         self.initial_focus.master.pack(
@@ -10,4 +10,4 @@ class BrocoliDialog(simpledialog.Dialog, object):
         )
         self.initial_focus.master.columnconfigure(1, weight=1)
 
-        super(BrocoliDialog, self).buttonbox()
+        super().buttonbox()

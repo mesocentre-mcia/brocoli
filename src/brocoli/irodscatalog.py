@@ -4,6 +4,7 @@ Implements iRODS Catalog object and methods
 
 import base64
 import collections
+import contextlib
 import datetime
 import errno
 import hashlib
@@ -59,7 +60,7 @@ def parse_env3(path):
 
     ret = {}
 
-    with open(path, 'r') as f:
+    with open(path) as f:
         for line in f.readlines():
             m = envre.match(line)
             if m:
@@ -81,7 +82,7 @@ def local_trees_stats(dirs):
         nfiles = 0
         size = 0
 
-        for root, dirs, files in os.walk(d):
+        for root, _dirs, files in os.walk(d):
             nfiles += len(files)
             size += sum(
                 os.path.getsize(os.path.join(root, name)) for name in files
@@ -112,13 +113,13 @@ def method_translate_exceptions(method):
             return method(self, *args, **kwargs)
         except ex.CAT_INVALID_AUTHENTICATION as e:
             self.close()
-            raise exceptions.ConnectionError(e)
+            raise exceptions.ConnectionError(e) from e
         except (ex.NetworkException, ssl.SSLError) as e:
-            raise exceptions.NetworkError(e)
+            raise exceptions.NetworkError(e) from e
         except ex.CAT_UNKNOWN_COLLECTION as e:
-            raise exceptions.FileNotFoundError(e)
+            raise exceptions.FileNotFoundError(e) from e
         except ex.CAT_SQL_ERR as e:
-            raise exceptions.CatalogLogicError(e)
+            raise exceptions.CatalogLogicError(e) from e
 
     return method_wrapper
 
@@ -132,13 +133,13 @@ def function_translate_exceptions(func):
         try:
             return func(*args, **kwargs)
         except ex.CAT_INVALID_AUTHENTICATION as e:
-            raise exceptions.ConnectionError(e)
+            raise exceptions.ConnectionError(e) from e
         except ex.NetworkException as e:
-            raise exceptions.NetworkError(e)
+            raise exceptions.NetworkError(e) from e
         except ex.CAT_UNKNOWN_COLLECTION as e:
-            raise exceptions.FileNotFoundError(e)
+            raise exceptions.FileNotFoundError(e) from e
         except ex.CAT_SQL_ERR as e:
-            raise exceptions.CatalogLogicError(e)
+            raise exceptions.CatalogLogicError(e) from e
 
     return function_wrapper
 
@@ -175,8 +176,7 @@ class iRODSCatalogBase(catalog.Catalog):
         if ref_cksum.startswith('sha2:'):
             algorithm = 'sha256'
 
-        for y in self.local_file_cksum(filename, algorithm):
-            yield y
+        yield from self.local_file_cksum(filename, algorithm)
 
     @classmethod
     def encode(cls, s):
@@ -232,7 +232,7 @@ class iRODSCatalogBase(catalog.Catalog):
 
             pathlist.append(t)
 
-        normpath = '/'.join([''] + pathlist)
+        normpath = '/'.join(['', *pathlist])
 
         return normpath or '/'
 
@@ -314,11 +314,11 @@ class iRODSCatalogBase(catalog.Catalog):
 
             ret[name] = dobj
 
-        for k, v in ret.items():
+        for _k, v in ret.items():
             minsize = v['minsize']
             maxsize = v['maxsize']
             if maxsize != minsize:
-                v['size'] = '{}-{}'.format(minsize, maxsize)
+                v['size'] = f'{minsize}-{maxsize}'
             else:
                 v['size'] = str(minsize)
 
@@ -353,7 +353,7 @@ class iRODSCatalogBase(catalog.Catalog):
                 maxsize = size
 
         if maxsize != minsize:
-            ret['size'] = '{}-{}'.format(minsize, maxsize)
+            ret['size'] = f'{minsize}-{maxsize}'
         else:
             ret['size'] = str(minsize)
 
@@ -472,17 +472,18 @@ class iRODSCatalogBase(catalog.Catalog):
                 obj_cksum = self.dom.get(obj).checksum
                 if obj_cksum is not None:
                     local_cksum = None
-                    for length, local_cksum in self.local_file_cksum_ref(
+                    for length, cksum in self.local_file_cksum_ref(
                         file, obj_cksum
                     ):
                         yield length
+                        local_cksum = cksum
 
                     if local_cksum != obj_cksum:
                         # FIXME: delete local file?
                         msg = (
                             'Downloaded file has an incorrect checksum '
-                            "(local='{}', "
-                            "catalog='{}')".format(local_cksum, obj_cksum)
+                            f"(local='{local_cksum}', "
+                            f"catalog='{obj_cksum}')"
                         )
                         raise exceptions.ChecksumError(msg)
                     else:
@@ -529,7 +530,7 @@ class iRODSCatalogBase(catalog.Catalog):
 
     @method_translate_exceptions
     def download_directories(self, pathlist, destdir, osl):
-        nfiles, size, stats = self.remote_trees_stats(pathlist)
+        _nfiles, size, stats = self.remote_trees_stats(pathlist)
 
         def cancel(f):
             print('interrupted: delete', f)
@@ -552,7 +553,7 @@ class iRODSCatalogBase(catalog.Catalog):
 
     @method_translate_exceptions
     def upload_files(self, files, path, osl):
-        nfiles, size, stats = local_files_stats(files)
+        _nfiles, size, stats = local_files_stats(files)
 
         def cancel(f):
             print('interrupted: delete', f)
@@ -631,9 +632,10 @@ class iRODSCatalogBase(catalog.Catalog):
 
             if self.local_checksum:
                 cksum = ''
-                for length, cksum in self.local_file_cksum(f):
+                for length, lf_cksum in self.local_file_cksum(f):
                     osl[sp].progress += length
                     yield length
+                    cksum = lf_cksum
                 options[kw.VERIFY_CHKSUM_KW] = cksum
                 print('cksum', options[kw.VERIFY_CHKSUM_KW])
 
@@ -648,7 +650,7 @@ class iRODSCatalogBase(catalog.Catalog):
                 # mark failed and reraise
                 osl[sp].fail()
 
-                raise exceptions.CatalogLogicError(e)
+                raise exceptions.CatalogLogicError(e) from e
 
             if sp == f:
                 osl[f].done()
@@ -657,10 +659,8 @@ class iRODSCatalogBase(catalog.Catalog):
         files = []
         subdirs = []
 
-        try:
+        with contextlib.suppress(ex.CATALOG_ALREADY_HAS_ITEM_BY_THAT_NAME):
             self.cm.create(path)
-        except ex.CATALOG_ALREADY_HAS_ITEM_BY_THAT_NAME:
-            pass
 
         for name in os.listdir(dir_):
             abspath = os.path.join(dir_, name)
@@ -680,7 +680,7 @@ class iRODSCatalogBase(catalog.Catalog):
 
     @method_translate_exceptions
     def upload_directories(self, dirs, path, osl):
-        nfiles, size, stats = local_trees_stats(dirs)
+        _nfiles, size, stats = local_trees_stats(dirs)
 
         def cancel(f):
             print('interrupted: delete', f)
@@ -707,13 +707,12 @@ class iRODSCatalogBase(catalog.Catalog):
     def delete_files(self, files, osl):
         number = len(files)
 
-        i = 0
-        for f in files:
+        for i, f in enumerate(files):
             osl[f].size = 1
             osl[f].in_progress(None)
             self.dom.unlink(f, force=True)
             osl[f].done()
-            i += 1
+
             yield i, number
 
     def _coll_remove_yield(self, path, recurse=True, force=False, **options):
@@ -758,14 +757,15 @@ class iRODSCatalogBase(catalog.Catalog):
     def delete_directories(self, directories, osl):
         number = len(directories)
 
-        i = 0
-        for d in directories:
+        for i, d in enumerate(directories):
             osl[d].size = 1
             osl[d].in_progress(None)
-            for y in self._coll_remove_yield(d, recurse=True, force=True):
+
+            for _y in self._coll_remove_yield(d, recurse=True, force=True):
                 yield i, number
+
             osl[d].done()
-            i += 1
+
             yield i, number
 
     @method_translate_exceptions
@@ -1002,7 +1002,7 @@ class iRODSCatalogBase(catalog.Catalog):
                         'iRODS password:',
                         encode=cls.encode,
                         decode=cls.decode,
-                        tags=tags + ['password'],
+                        tags=[*tags, 'password'],
                     ),
                 ),
             ]
@@ -1035,11 +1035,9 @@ class iRODSCatalog3(iRODSCatalogBase):
                 default_hash_scheme='MD5',
             )
         except ex.CAT_INVALID_AUTHENTICATION as e:
-            raise exceptions.ConnectionError(e)
+            raise exceptions.ConnectionError(e) from e
 
-        super(iRODSCatalog3, self).__init__(
-            session, default_resc, local_checksum
-        )
+        super().__init__(session, default_resc, local_checksum)
 
 
 class iRODSCatalog4(iRODSCatalogBase):
@@ -1082,7 +1080,7 @@ class iRODSCatalog4(iRODSCatalogBase):
                 )
             )
         except ex.CAT_INVALID_AUTHENTICATION as e:
-            raise exceptions.ConnectionError(e)
+            raise exceptions.ConnectionError(e) from e
 
         if ssl_settings is not None:
             kwargs.update(ssl_settings)
@@ -1122,7 +1120,7 @@ class iRODSCatalog4(iRODSCatalogBase):
 
         ssl_tag = 'ssl_config'
 
-        ssl_tags = tags + [ssl_tag]
+        ssl_tags = [*tags, ssl_tag]
 
         ssl_options = collections.OrderedDict(
             [
@@ -1205,7 +1203,7 @@ def irods3_catalog_from_envfile(envfile, local_checksum):
     pwdfile = env3['irodsAuthFileName']
     default_resc = env3.get('irodsDefResource', None)
 
-    with open(pwdfile, 'r') as f:
+    with open(pwdfile) as f:
         scrambled_password = f.read().strip()
 
     return iRODSCatalog3(
@@ -1274,7 +1272,7 @@ def irods3_catalog_from_config(cfg):
 
             ff = form.FormFrame(tl)
             pf = form.PasswordField(
-                'password for {}@{}:'.format(user, zone), return_cb=_do_ok
+                f'password for {user}@{zone}:', return_cb=_do_ok
             )
             ff.grid_fields([pf])
             ff.pack()
@@ -1389,7 +1387,7 @@ def irods4_catalog_from_config(cfg):
 
             ff = form.FormFrame(tl)
             pf = form.PasswordField(
-                'password for {}@{}:'.format(user, zone), return_cb=_do_ok
+                f'password for {user}@{zone}:', return_cb=_do_ok
             )
             ff.grid_fields([pf])
             ff.pack()

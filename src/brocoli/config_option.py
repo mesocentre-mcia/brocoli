@@ -5,7 +5,7 @@ def option_is_true(option):
     elif option in ['0', 'no', 'off', 'false']:
         return False
 
-    msg = 'invalid boolean option  value: {}'.format(option)
+    msg = f'invalid boolean option  value: {option}'
     raise ValueError(msg)
 
 

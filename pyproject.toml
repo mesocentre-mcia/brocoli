@@ -25,9 +25,11 @@ brocoli = "brocoli:main"
 homepage = "https://github.com/mesocentre-mcia/brocoli"
 
 [tool.ruff]
-line-length = 79
+line-length = 80
+src = ["src"]
 
 [tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF"]
 
 [tool.ruff.format]
 # Use single quotes in `ruff format`.

@@ -84,7 +84,7 @@ class ProgressDialog:
     def set_message(self, message=None, percent=0):
         if message is not None:
             self.opname = message
-        self.label.config(text=self.opname + ' progress: {}%'.format(percent))
+        self.label.config(text=self.opname + f' progress: {percent}%')
 
     def set(self, value, maximum=100):
         value = int((100 * value) / maximum)

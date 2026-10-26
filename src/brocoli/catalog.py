@@ -4,7 +4,7 @@ from collections import OrderedDict
 from datetime import datetime
 
 
-class Catalog(object):
+class Catalog:
     """
     Base class for catalog objects. All methods have to be overridden by
     sub-classes.
@@ -133,7 +133,7 @@ class Catalog(object):
         raise NotImplementedError
 
 
-class OperationStatus(object):
+class OperationStatus:
     NEW = 0
     IN_PROGRESS = 1
     DONE = 2
@@ -172,9 +172,11 @@ class OperationStatus(object):
 
 
 class OperationStatusList(OrderedDict):
-    def __init__(self, keylist=[], cancel=None):
+    def __init__(self, keylist=None, cancel=None):
+        if keylist is None:
+            keylist = []
         items = [(k, OperationStatus(cancel=cancel)) for k in keylist]
-        super(OperationStatusList, self).__init__(items)
+        super().__init__(items)
 
     def finalize(self):
         for status in self.values():
@@ -253,12 +255,11 @@ class OSCatalog(Catalog):
             osl[path].size = 1
             osl[path].cancel = os.unlink
 
-        i = 0
-        for path in pathlist:
+        for i, path in enumerate(pathlist):
             osl[path].in_progress(os.path.join(destdir, self.basename(path)))
             shutil.copy2(path, destdir)
             osl[path].done()
-            i += 1
+
             yield i, number
 
     def download_directories(self, pathlist, destdir, osl):
@@ -266,8 +267,7 @@ class OSCatalog(Catalog):
         for p in pathlist:
             osl[p].size = 1
 
-        i = 0
-        for path in pathlist:
+        for i, path in enumerate(pathlist):
             osl[path].in_progress(None)
 
             # shutil.copytree needs a fresh new destination directory
@@ -278,7 +278,6 @@ class OSCatalog(Catalog):
 
             osl[path].done()
 
-            i += 1
             yield i, number
 
     def upload_files(self, files, path, osl):
@@ -286,12 +285,11 @@ class OSCatalog(Catalog):
         for f in files:
             osl[f].size = 1
 
-        i = 0
-        for f in files:
+        for i, f in enumerate(files):
             osl[f].in_progress(None)
             shutil.copy2(f, path)
             osl[f].done()
-            i += 1
+
             yield i, number
 
     def upload_directories(self, dirs, path, osl):
@@ -299,8 +297,7 @@ class OSCatalog(Catalog):
         for d in dirs:
             osl[d].size = 1
 
-        i = 0
-        for d in dirs:
+        for i, d in enumerate(dirs):
             osl[d].in_progress(None)
 
             # shutil.copytree needs a fresh new destination directory
@@ -312,7 +309,6 @@ class OSCatalog(Catalog):
 
             osl[d].done()
 
-            i += 1
             yield i, number
 
     def delete_files(self, files, osl):
@@ -320,12 +316,11 @@ class OSCatalog(Catalog):
         for f in files:
             osl[f].size = 1
 
-        i = 0
-        for f in files:
+        for i, f in enumerate(files):
             osl[f].in_progress(None)
             os.unlink(f)
             osl[f].done()
-            i += 1
+
             yield i, number
 
     def delete_directories(self, directories, osl):
@@ -333,15 +328,11 @@ class OSCatalog(Catalog):
         for d in directories:
             osl[d].size = 1
 
-        i = 0
-        for d in directories:
+        for i, d in enumerate(directories):
             osl[d].in_progress(None)
-
             shutil.rmtree(d)
-
             osl[d].done()
 
-            i += 1
             yield i, number
 
     def mkdir(self, path):

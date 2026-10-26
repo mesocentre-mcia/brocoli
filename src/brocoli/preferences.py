@@ -23,18 +23,20 @@ class ConnectionConfigDialog(BrocoliDialog):
         master,
         connection_name='new-connection',
         catalog_type=config.catalog_types[0],
-        root_path=tempfile.gettempdir(),
+        root_path: str | None = None,
         isdefault: bool = False,
         catalog_config=None,
         **kwargs,
     ):
         self.connection_name = connection_name
         self.catalog_type = catalog_type
-        self.root_path = root_path
+        self.root_path = (
+            root_path if root_path is not None else tempfile.gettempdir()
+        )
         self.isdefault = isdefault
         self.catalog_config = catalog_config
 
-        super(ConnectionConfigDialog, self).__init__(master, **kwargs)
+        super().__init__(master, **kwargs)
 
     def body(self, master):
         a = 'e'
@@ -55,7 +57,7 @@ class ConnectionConfigDialog(BrocoliDialog):
         self.name.focus_set()
 
         self.catalog_cbox = ttk.Combobox(
-            master, state='readonly', values=config.catalog_types + []
+            master, state='readonly', values=[*config.catalog_types]
         )
 
         self.catalog_cbox.grid(row=1, column=1, sticky='ew')
@@ -191,9 +193,7 @@ class ConnectionManager(tk.Frame):
         self.insert_connections()
 
     def insert_connections(self):
-        default = self.cfg[config.SETTINGS].get(
-            config.DEFAULT_CONNECTION, None
-        )
+        default = self.cfg[config.SETTINGS].get(config.DEFAULT_CONNECTION, None)
 
         for child in self.tree.get_children():
             self.tree.delete(child)
@@ -234,8 +234,7 @@ class ConnectionManager(tk.Frame):
         if config.DEFAULT_CONNECTION in self.cfg[
             config.SETTINGS
         ] and selected == (
-            'connection:'
-            + self.cfg[config.SETTINGS][config.DEFAULT_CONNECTION]
+            'connection:' + self.cfg[config.SETTINGS][config.DEFAULT_CONNECTION]
         ):
             del self.cfg[config.SETTINGS][config.DEFAULT_CONNECTION]
 
@@ -307,7 +306,7 @@ class ColumnManager(tk.Frame):
         self.columns_def = columns_def
 
         if 'display_columns' not in self.cfg[config.SETTINGS]:
-            dcols = [k for k in self.columns_def.keys() if k != '#0']
+            dcols = [k for k in self.columns_def if k != '#0']
             self.cfg[config.SETTINGS]['display_columns'] = ','.join(dcols)
 
         displayed = self.cfg[config.SETTINGS]['display_columns'].split(',')

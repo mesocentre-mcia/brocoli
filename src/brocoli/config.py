@@ -38,7 +38,9 @@ class Config(collections.OrderedDict):
         cat = None
         catalog_type = conn['catalog_type']
         if catalog_type == 'os':
-            cat = lambda master: catalog.OSCatalog()
+
+            def cat(master):
+                return catalog.OSCatalog()
         elif catalog_type == 'irods3':
             cat = irodscatalog.irods3_catalog_from_config(conn)
         elif catalog_type == 'irods4':
@@ -47,9 +49,7 @@ class Config(collections.OrderedDict):
         return cat, conn['root_path']
 
     def connection_names(self):
-        return [
-            k.split(':', 1)[1] for k in self if k.startswith('connection:')
-        ]
+        return [k.split(':', 1)[1] for k in self if k.startswith('connection:')]
 
     def default_connection_name(self):
         return self[SETTINGS].get('default_connection', None)
@@ -104,6 +104,6 @@ def save_config(config_dict, filename=None, update=False):
         for option, option_value in section_content.items():
             config.set(section, option, option_value)
 
-    with open(filename, 'wt') as f:
+    with open(filename, 'w') as f:
         os.chmod(filename, stat.S_IRUSR | stat.S_IWUSR)
         config.write(f)

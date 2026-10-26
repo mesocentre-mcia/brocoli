@@ -10,7 +10,7 @@ from brocoli.exceptions import handle_catalog_exceptions
 from brocoli.form import FormField
 
 
-class ColumnDef(object):
+class ColumnDef:
     def __init__(
         self,
         name: str,
@@ -34,7 +34,7 @@ class ItemConfigDialog(BrocoliDialog):
         for ff in self.item_fields.values():
             ff.reset()
 
-        super(ItemConfigDialog, self).__init__(master, **kwargs)
+        super().__init__(master, **kwargs)
 
     def body(self, master):
         if self.item_config is not None:
@@ -89,7 +89,7 @@ class ListManager(tk.Frame):
         xsb = ttk.Scrollbar(self, orient='horizontal', command=self.tree.xview)
         self.tree.configure(yscroll=ysb.set, xscroll=xsb.set)  # type: ignore
 
-        for c in ['#0'] + column_ids:
+        for c in ['#0', *column_ids]:
             cd = self.columns_def[c]
             self.tree.heading(c, text=cd.text, anchor=cd.anchor)
 
@@ -241,10 +241,12 @@ class ListManager(tk.Frame):
                 b.config(state=tk.DISABLED)
 
 
-class List(object):
+class List:
     def __init__(
-        self, column_defs, rows=[], add_cb=None, remove_cb=None, edit_cb=None
+        self, column_defs, rows=None, add_cb=None, remove_cb=None, edit_cb=None
     ):
+        if rows is None:
+            rows = []
         self.column_defs = column_defs
         self.rows = rows
         self.add_cb = add_cb

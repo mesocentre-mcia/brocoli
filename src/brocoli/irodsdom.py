@@ -21,9 +21,7 @@ class ModifiedDataObjectManager(DataObjectManager):
 
         # TODO: optimize
         if local_path:
-            self._download(
-                path, local_path, num_threads, updatables, **options
-            )
+            self._download(path, local_path, num_threads, updatables, **options)
 
         query = (
             self.sess.query(DataObject)

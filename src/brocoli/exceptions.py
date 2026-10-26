@@ -32,7 +32,7 @@ class ChecksumError(Exception):
 
 
 def ioerror(no):
-    return IOError(no, os.strerror(no))
+    return OSError(no, os.strerror(no))
 
 
 def handle_catalog_exceptions(method):
