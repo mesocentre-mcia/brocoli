@@ -11,6 +11,7 @@ license = "BSD-3-Clause"
 requires-python = ">=3.10"
 
 dependencies = [
+    "certifi >= 2026.10.19",       # because of emSign low entropy keys
     "python-irodsclient>=3.3.0",
 ]
 
