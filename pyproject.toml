@@ -1,6 +1,6 @@
 [project]
 name = "brocoli"
-version = "0.8.0"
+version = "0.9.0"
 description = "Browse Collections for iRODS"
 readme = "README.rst"
 authors = [{ name = "Pierre Gay", email = "pierre.gay@u-bordeaux.fr" }]
