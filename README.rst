@@ -25,7 +25,7 @@ Dependencies
 
 Brocoli depends on the following packages:
 
-- python-irodsclient >= 0.8.0: https://pypi.python.org/pypi/python-irodsclient
+- python-irodsclient >= 3.3.0: https://pypi.python.org/pypi/python-irodsclient
 
 Installing with pip
 ^^^^^^^^^^^^^^^^^^^
@@ -41,7 +41,7 @@ Installing from source
 ^^^^^^^^^^^^^^^^^^^^^^
 
 #) Download Brocoli from https://github.com/mesocentre-mcia/brocoli
-#) from distribution directory, run ``python setup.py install [--user]``
+#) from distribution directory, run ``pip install [--user] .``
 
 If you don't have administrative privileges, you may need to use the ``--user``
 optional argument, in order to install Brocoli in your user account.
