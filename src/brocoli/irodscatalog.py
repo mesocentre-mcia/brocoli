@@ -30,6 +30,7 @@ from brocoli import catalog, exceptions, form
 from brocoli.config_option import option_is_true
 from brocoli.irodsdom import ModifiedDataObjectManager
 from brocoli.listmanager import ColumnDef, List
+from brocoli.version import application_name
 
 if hasattr(os, 'getuid'):
     _getuid = os.getuid
@@ -1033,6 +1034,7 @@ class iRODSCatalog3(iRODSCatalogBase):
                 password=password,
                 zone=zone,
                 default_hash_scheme='MD5',
+                application_name=application_name(),
             )
         except ex.CAT_INVALID_AUTHENTICATION as e:
             raise exceptions.ConnectionError(e) from e
@@ -1047,7 +1049,9 @@ class iRODSCatalog4(iRODSCatalogBase):
 
     @classmethod
     def from_env_file(cls, env_file, local_checksum):
-        session = iRODSSession(irods_env_file=env_file)
+        session = iRODSSession(
+            irods_env_file=env_file, application_name=application_name()
+        )
 
         return cls(session, None, local_checksum)
 
@@ -1065,7 +1069,7 @@ class iRODSCatalog4(iRODSCatalogBase):
         authentication_scheme,
         ssl_settings=None,
     ):
-        kwargs = {}
+        kwargs = {'application_name': application_name()}
         try:
             password = iRODSCatalogBase.decode(scrambled_password)
             kwargs.update(

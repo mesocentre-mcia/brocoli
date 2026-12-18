@@ -27,4 +27,8 @@ def get_version(package_name: str = 'brocoli') -> str:
     return '0.0.0.dev0'
 
 
+def application_name() -> str:
+    return f'brocoli-{get_version()}'
+
+
 __version__ = get_version()
