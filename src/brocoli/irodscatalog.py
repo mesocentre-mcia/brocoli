@@ -1182,6 +1182,18 @@ class iRODSCatalog4(iRODSCatalogBase):
                     ),
                 ),
                 (
+                    'irods_ssl_verify_server',
+                    form.RadioChoiceField(
+                        'irods_ssl_verify_server:',
+                        values=[
+                            'host',
+                            'none',
+                        ],
+                        default_value='host',
+                        tags=ssl_tags,
+                    ),
+                ),
+                (
                     'irods_ssl_ca_certificate_file',
                     form.FileSelectorField(
                         'irods_ssl_ca_certificate_file:', tags=ssl_tags
@@ -1346,6 +1358,7 @@ def irods4_catalog_from_config(cfg):
             'irods_encryption_salt_size': int(
                 cfg['irods_encryption_salt_size']
             ),
+            'irods_ssl_verify_server': cfg['irods_ssl_verify_server'],
             'irods_ssl_ca_certificate_file': cfg[
                 'irods_ssl_ca_certificate_file'
             ],
